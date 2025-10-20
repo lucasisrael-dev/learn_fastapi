@@ -1,0 +1,82 @@
+Introdução aos tipos Python
+  Uma sintaxe especial que permite declarar o tipo de uma variável
+  Tipos simples: int, float, bool e bytes
+  Tipos genéricos: dict, list, set e tuple
+  *Para declarar esses tipos genéricos e os tipos internos, você pode usar o módulo Python padrão typing
+  Exemplo de tipo genérico: items: list[str]
+  *items é do tipo genérico list e seus elementos são do tipo simples str (string)
+  *Estes tipos internos dentro dos colchetes são chamados "parâmetros de tipo" (type parameters).
+  *Isso significa: "a variável items é uma list, e cada um dos itens desta lista é uma str".
+  Em versões mais antigas do python talvez seja preciso importar List de typing.
+  Fazemos o mesmo para declarar tuples e sets.
+  Para definir um dict, você passa 2 parâmetros de tipo, separados por vírgulas.
+  O primeiro parâmetro de tipo é para as chaves do dict.
+  O segundo parâmetro de tipo é para os valores do dict:
+  Ex: prices: dict[str, float]:
+  No Python 3.6 e superior (incluindo o Python 3.10), você pode utilizar o tipo Union de typing, e colocar dentro dos colchetes os possíveis tipos aceitáveis.
+  No Python 3.10 também existe uma nova sintaxe onde você pode colocar os possívels tipos separados por uma barra vertical (|).
+  Ex: item: int | str
+  Ex: from typing import Union; item: Union[int, str]
+  No Python 3.6 e superior (incluindo o Python 3.10) você pode declará-lo importando e utilizando Optional do módulo typing.
+  Ex: name: Optional[str] = None
+  Optional[Something] é na verdade um atalho para Union[Something, None], eles são equivalentes.
+  Isso também significa que no Python 3.10, você pode utilizar Something | None
+  Ex: name: str | None = None
+  Eu penso que Union[SomeType, None] é mais explícito sobre o que ele significa. Use ao invés de usar Optional[SomeType].
+  Você também pode declarar uma classe como o tipo de uma variável.
+  Ex: 
+  class Person:
+    def __init__(self, name: str):
+        self.name = name
+
+  def get_person_name(one_person: Person):
+    return one_person.name
+  Perceba que isso significa que "one_person é uma instância da classe Person".
+  Isso não significa que "one_person é a classe chamada Person".
+  Modelos Pydantic
+  Você declara a "forma" dos dados como classes com atributos. E cada atributo tem um tipo.
+  O operador ** em argumentos de funções e classes, quando usado em um contexto de nome (e não em um cálculo de expoente), é usado para descompactar argumentos de um dicionário e passá-los como argumentos nomeados (ou palavras-chave) para a função ou classe.
+  Type Hints com Metadados de Anotações
+  No Python 3.9, Annotated é parte da biblioteca padrão, então você pode importá-lo de typing.
+  name: Annotated[str, "this is just metadata"]
+  O Python em si não faz nada com este Annotated. E para editores e outras ferramentas, o tipo ainda é str.
+  Mas você pode utilizar este espaço dentro do Annotated para fornecer ao FastAPI metadata adicional sobre como você deseja que a sua aplicação se comporte.
+  O importante aqui de se lembrar é que o primeiro type parameter que você informar ao Annotated é o tipo de fato. O resto é apenas metadado para outras ferramentas.
+
+Concorrência e async / await
+  Se precisa para a execução do código para fazer alguma tarefa mais demorada, coloca esta tarefa dentro de uma função async e peça para o sistema esperar com await
+  Ex: 
+    async def read_results():
+      results = await some_library()
+      return results
+  Você só pode usar await dentro de funções criadas com async def.
+
+Variáveis de Ambiente
+  Ler Variáveis de Ambiente no Python
+  Ex:
+    import os
+    name = os.getenv("MY_NAME", "World")
+    print(f"Hello {name} from Python")
+  
+Ambientes Virtuais
+  crie um diretório
+  acesse o diretório
+  crie um ambiente virtual no diretório
+  python -m venv .venv
+    python: usa o programa chamado python
+    -m: chama um módulo como um script, nós diremos a ele qual módulo vem em seguida
+    venv: usa o módulo chamado venv que normalmente vem instalado com o Python
+    .venv: cria o ambiente virtual no novo diretório .venv
+  Ativar o ambiente virtual: source .venv/bin/activate
+  Verifique se o ambiente virtual está ativo: which python
+  comando source: O comando source (ou . para abreviar) no Linux executa comandos de um arquivo no shell atual, em vez de criar um novo shell (subshell). Isso permite que as mudanças feitas no arquivo, como definir variáveis ou carregar funções, sejam aplicadas na sessão ativa do terminal ou em outro script que o está chamando. É muito útil para recarregar configurações, como após editar um arquivo .bashrc ou .bash_profile, sem precisar sair e entrar novamente.
+  comando which: O comando which no Linux localiza o caminho absoluto de um comando executável, procurando-o na variável de ambiente PATH do sistema. Ele é útil para descobrir qual versão de um comando está sendo usada ou para encontrar a localização exata de um programa.
+  Se você estiver usando pip para instalar pacotes (ele vem por padrão com o Python), você deve atualizá-lo para a versão mais recente.
+  Muitos erros exóticos durante a instalação de um pacote são resolvidos apenas atualizando o pip primeiro.
+  python -m pip install --upgrade pip
+  Se você estiver usando Git (você deveria), adicione um arquivo .gitignore para excluir tudo em seu .venv do Git.
+  echo "*" > .venv/.gitignore
+  É uma (muito) boa ideia colocar os pacotes e versões que seu programa precisa em um arquivo (por exemplo requirements.txt ou pyproject.toml).
+  pip install -r requirements.txt
+  Desativar o ambiente virtual: $> deactivate
+
