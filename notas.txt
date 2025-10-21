@@ -80,3 +80,42 @@ Ambientes Virtuais
   pip install -r requirements.txt
   Desativar o ambiente virtual: $> deactivate
 
+Primeiros passos
+  instala fastapi[standard] | a versão sem os pacotes adicionais chama-se fastapi apenas.
+  a documentação da api está em /docs e /redoc
+  a diferença entre doc e redoc é apenas o UI gerado a partir do openapi.json
+  O FastAPI gera um "schema" com toda a sua API usando o padrão OpenAPI para definir APIs.
+  Passo a passo simples: importe FastAPI > crie uma "instância" de FastAPI > crie uma rota > define uma função de rota > retorne o conteúdo
+  Então basta acessar a api depois de rodar o servidor com o compando fastapi do fastapi-cli
+  Metodos HTTP comuns: POST | GET | PUT | DELETE | PATCH
+  Para criar uma rota define um decorate de rota
+  Ex: @app.get("/")
+  get define o método HTTP da rota (operação)
+  a string define qual é a rota
+  A função, que é o que a rota deve fazer, fica abaixo do decorador de rota
+  Ex:
+    @app.get("/")
+    async def root():
+      return {"message": "Hello World"}
+  root() é uma função python e será chamada pelo FastAPI sempre que receber uma requisição para a URL "/" usando uma operação GET.
+  Você também pode defini-la como uma função normal em vez de async def
+
+Parametro de rota
+  Você pode declarar os "parâmetros" ou "variáveis" com a mesma sintaxe utilizada pelo formato de strings do Python
+  Ex: 
+    @app.get("/items/{item_id}")
+    async def read_item(item_id):
+      return {"item_id": item_id}
+  Você pode declarar o tipo de um parâmetro na função usando as anotações padrões do Python:
+  O tipo de uma parâmetro vai na função da rota
+  Ex: 
+    @app.get("/items/{item_id}")
+    async def read_item(item_id: int):
+      return {"item_id": item_id}
+  Por que usar tipos em parametros? Conversão de dados | Validação de dados | Documentação automática
+  Toda a validação de dados é feita por baixo dos panos pelo Pydantic, então você tem todos os benefícios disso. E assim você sabe que está em boas mãos.
+  A ordem importa. As operações de rota são avaliadas em ordem, então tenha certeza de que as declarou na ordem certa. Você não vai querer /user/me depois de /user/{id}
+  Valores predefinidos: usando Enum padrão do Python, importando.
+  Parâmetros de rota que contém caminhos
+
+Parametros de consulta
