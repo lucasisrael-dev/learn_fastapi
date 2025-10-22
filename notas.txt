@@ -84,12 +84,12 @@ Primeiros passos
   instala fastapi[standard] | a versão sem os pacotes adicionais chama-se fastapi apenas.
   a documentação da api está em /docs e /redoc
   a diferença entre doc e redoc é apenas o UI gerado a partir do openapi.json
-  O FastAPI gera um "schema" com toda a sua API usando o padrão OpenAPI para definir APIs.
+  O FastAPI gera um "schema" com toda a sua API usando o padrão OpenAPI para definir APIs. Esse schema é o arquivo openapi.json
   Passo a passo simples: importe FastAPI > crie uma "instância" de FastAPI > crie uma rota > define uma função de rota > retorne o conteúdo
   Então basta acessar a api depois de rodar o servidor com o compando fastapi do fastapi-cli
   Metodos HTTP comuns: POST | GET | PUT | DELETE | PATCH
-  Para criar uma rota define um decorate de rota
-  Ex: @app.get("/")
+  Para criar uma rota defina um decorate de rota
+  Ex: @app.get("/") | o @ indica que app.get atuará como decorador da função logo abaixo.
   get define o método HTTP da rota (operação)
   a string define qual é a rota
   A função, que é o que a rota deve fazer, fica abaixo do decorador de rota
@@ -97,10 +97,11 @@ Primeiros passos
     @app.get("/")
     async def root():
       return {"message": "Hello World"}
-  root() é uma função python e será chamada pelo FastAPI sempre que receber uma requisição para a URL "/" usando uma operação GET.
+  Neste caso root() é a função python e será chamada pelo FastAPI sempre que receber uma requisição para a URL "/" usando uma operação GET.
   Você também pode defini-la como uma função normal em vez de async def
 
 Parametro de rota
+  Parametros de rota são termos variáveis que você pode inserir na Path da sua url.
   Você pode declarar os "parâmetros" ou "variáveis" com a mesma sintaxe utilizada pelo formato de strings do Python
   Ex: 
     @app.get("/items/{item_id}")
@@ -116,6 +117,209 @@ Parametro de rota
   Toda a validação de dados é feita por baixo dos panos pelo Pydantic, então você tem todos os benefícios disso. E assim você sabe que está em boas mãos.
   A ordem importa. As operações de rota são avaliadas em ordem, então tenha certeza de que as declarou na ordem certa. Você não vai querer /user/me depois de /user/{id}
   Valores predefinidos: usando Enum padrão do Python, importando.
-  Parâmetros de rota que contém caminhos
+  
 
-Parametros de consulta
+Parametros de 
+  Quando você declara outros parâmetros na função que não fazem parte dos parâmetros da rota, esses parâmetros são automaticamente interpretados como parâmetros de "consulta".
+  A consulta é o conjunto de pares chave-valor que vai depois de ? na URL, separado pelo caractere &.
+  Para lembrar: Em node JS chamamos isso de Query Params. Em FastAPI também, só para constar. hehe
+  Ex: http://127.0.0.1:8000/items/?skip=0&limit=10 | skip=0 e limit=10 são parametros de consulta. Onde skip e limit são chaves e 0 e 10 são seus respsctivos valores.
+  Como eles são parte da URL, eles são "naturalmente" strings.
+  Mas quando você declara eles com os tipos do Python, eles são convertidos para aquele tipo e validados em relação a ele.
+  Parâmetros opcionais
+  Você pode declarar parâmetros de consulta opcionais, definindo o valor padrão para None
+  Ex: async def read_item(item_id: str, q: str | None = None): | lembre-se que neste exemplo item_id é um parametro de rota e q é um parametro de consulta opcional.
+  Conversão dos tipos de parâmetros de consulta
+  Tipos bool serão convertidos automaticamente pelo Pydantic.
+  Ex: async def read_item(item_id: str, q: str | None = None, short: bool = False):
+  No caso acima se você for para http://127.0.0.1:8000/items/foo?short=1 a função vai ver o parâmetro short com um valor bool de True. Caso contrário False.
+  1, True, true, on, yes, ou qualquer outra variação (tudo em maiúscula, primeira letra em maiúscula, etc) vai ser convertida para True. Caso contrário False.
+  Múltiplos parâmetros de rota e consulta.
+  Basicamento o FastAPI vai fazer isso usando os nomes das variáveis. O que você declarou no corpo do decorador da rota vai ser considerado parameto de rota e os demais, parametros de consulta.
+  Parâmetros de consulta obrigatórios
+  Quando você quiser fazer com que o parâmetro de consulta seja obrigatório, você pode simplesmente não declarar nenhum valor como padrão.
+  Ex: async def read_user_item(item_id: str, needy: str):
+  Você pode definir alguns parâmetros como obrigatórios, alguns possuindo um valor padrão, e outros sendo totalmente opcionais:
+  Ex: 
+      async def read_user_item(
+        item_id: str, needy: str, skip: int = 0, limit: int | None = None
+      ):
+  Nesse caso, existem 3 parâmetros de consulta:
+  needy, um str obrigatório
+  skip, um int com o valor padrão 0
+  limit, um int opcional
+
+Corpo da Requisição
+  Para declarar um corpo da requisição, você utiliza os modelos do Pydantic com todos os seus poderes e benefícios.
+  Para enviar dados, você deve usar utilizar um dos métodos: POST (Mais comum), PUT, DELETE ou PATCH. Get não deveria ter corpo.
+  Como fazer?
+  Importe o BaseModel do Pydantic: from pydantic import BaseModel
+  Crie seu modelo de dados
+  Então você declara seu modelo de dados como uma classe que herda BaseModel. Utilize os tipos Python padrão para todos os atributos.
+  Ex: 
+    class Item(BaseModel):
+      name: str
+      description: Union[str, None] = None
+      price: float
+      tax: Union[float, None] = None
+  Observer que assim como quando declaramos parâmetros de consulta, quando um atributo do modelo possui um valor padrão, ele se torna opcional. Caso contrário, se torna obrigatório. Use None para torná-lo opcional.
+  Declare como um parâmetro
+  Para adicionar o corpo na função de operação de rota, declare-o da mesma maneira que você declarou parâmetros de rota e consulta:
+  async def create_item(item: Item):
+  Como eu declarei item como tipo Item que é um modelo criado com o BaseModel do Pydantic, o FastAPI saber que isso é um parametro do corpo da Requisição.
+  Apenas com esse declaração de tipos do Python, o FastAPI irá:
+    - Ler o corpo da requisição como um JSON.
+    - Converter os tipos correspondentes (se necessário).
+    - Validar os dados.
+    - Entregar a você a informação recebida no parâmetro item
+    - Gerar um Esquema JSON com as definições do seu modelo
+    - Esses esquemas farão parte do esquema OpenAPI, e utilizados nas UIs de documentação automática.
+  Use o modelo
+  Dentro da função, você pode acessar todos os atributos do objeto do modelo diretamente. Eu posso acessar os atributos e seus valores.
+  Você pode declarar parâmetros de rota e corpo da requisição ao mesmo tempo.
+  O FastAPI irá reconhecer que os parâmetros da função que combinam com parâmetros de rota devem ser retirados da rota, e parâmetros da função que são declarados como modelos Pydantic sejam retirados do corpo da requisição.
+  Agora a porra fica louca:
+  Corpo da requisição + parâmetros de rota + parâmetros de consulta
+  Você também pode declarar parâmetros de corpo, rota e consulta, ao mesmo tempo.
+  O FastAPI irá reconhecer cada um deles e retirar a informação do local correto.
+  Ex: async def update_item(item_id: int, item: Item, q: Union[str, None] = None):
+  Os parâmetros da função serão reconhecidos conforme abaixo:
+    - Se o parâmetro também é declarado na rota, será utilizado como um parâmetro de rota.
+    - Se o parâmetro é de um tipo único (como int, float, str, bool, etc) será interpretado como um parâmetro de consulta.
+    - Se o parâmetro é declarado como um modelo Pydantic, será interpretado como o corpo da requisição.
+
+Parâmetros de consulta e validações de texto
+  Nós iremos forçar que mesmo o parâmetro q seja opcional, sempre que informado, seu tamanho não exceda 50 caracteres.
+  Para isso, primeiro importe Query de fastapi: from fastapi import FastAPI, Query
+  Agora utilize-o como valor padrão do seu parâmetro, definindo o parâmetro max_length para 50:
+  async def read_items(q: Annotated[str | None, Query(max_length=50)] = None):
+  Query declara explicitamente q como um parâmetro de consulta.
+  o parâmetro max_length se aplica a textos
+  Adicionando mais validações
+  Você também pode incluir um parâmetro min_length
+  q: Annotated[str | None, Query(min_length=3, max_length=50)] = None,
+  Você pode definir uma expressão regular que combine com um padrão esperado pelo parâmetro:
+  Ex:
+    q: Union[str, None] = Query(
+        default=None, min_length=3, max_length=50, pattern="^fixedquery$"
+    ),
+  Valores padrão
+  async def read_items(q: str = Query(default="fixedquery", min_length=3)):
+  Lembre-se: O parâmetro torna-se opcional quando possui um valor padrão.
+  Apelidos (alias) de parâmetros
+  Imagine que você queira que um parâmetro tenha o nome item-query
+  o nome item-query não é um nome de váriavel válido no Python
+  O que mais se aproxima é item_query
+  Mas ainda você precisa que o nome seja exatamente item-query
+  Então você pode declarar um alias, e esse apelido (alias) que será utilizado para encontrar o valor do parâmetro:
+  async def read_items(q: Union[str, None] = Query(default=None, alias="item-query"))
+  Parâmetros descontinuados
+    async def read_items(
+      q: Union[str, None] = Query(
+          default=None,
+          alias="item-query",
+          title="Query string",
+          description="Query string for the items to search in the database that have a good match",
+          min_length=3,
+          max_length=50,
+          pattern="^fixedquery$",
+          deprecated=True,
+      ),
+    ):
+
+Parâmetros da Rota e Validações Numéricas
+  Do mesmo modo que você pode declarar mais validações e metadados para parâmetros de consulta com Query, você pode declarar os mesmos tipos de validações e metadados para parâmetros de rota com Path.
+  Primeiro, importe Path de fastapi: from fastapi import FastAPI, Path, Query
+    @app.get("/items/{item_id}")
+      async def read_items(
+        item_id: Annotated[int, Path(title="The ID of the item to get")],
+        q: Annotated[str | None, Query(alias="item-query")] = None,
+      ):
+      results = {"item_id": item_id}
+      if q:
+        results.update({"q": q})
+      return results
+  No exemplo acima item_id é um parametro de rota e q é uma parametro de consulta.
+  Validações numéricas: maior que ou igual
+    *, item_id: int = Path(title="The ID of the item to get", ge=1), q: str
+    ge=1 indica que item_id deverá ser maior ou igual a 1.
+  ge = Greater than or Equal
+  gt = Greater Than
+  le = Less than or Equal
+  lt = Less Than
+  Query, Path e outras classes que você verá a frente são subclasses de uma classe comum Param.
+  Todas elas compartilham os mesmos parâmetros para validação adicional e metadados que você viu.
+
+Modelos de Parâmetros de Consulta
+  Se você possui um grupo de parâmetros de consultas que são relacionados, você pode criar um modelo Pydantic para declará-los.
+  Isso permitiria que você reutilizasse o modelo em diversos lugares, e também declarasse validações e metadados de todos os parâmetros de uma única vez.
+  Declare os parâmetros de consulta que você precisa em um modelo Pydantic, e então declare o parâmetro como Query
+    async def read_items(filter_query: Annotated[FilterParams, Query()]):
+  
+Corpo - Múltiplos parâmetros
+  você pode também declarar múltiplos parâmetros de corpo, por exemplo, item e user
+    async def update_item(item_id: int, item: Item, user: User):
+  Neste caso, o FastAPI perceberá que existe mais de um parâmetro de corpo na função (dois parâmetros que são modelos Pydantic).
+  Então, ele usará o nome dos parâmetros como chaves (nome dos campos) no corpo, e espera um corpo como:
+    {
+      "item": {
+          "name": "Foo",
+          "description": "The pretender",
+          "price": 42.0,
+          "tax": 3.2
+      },
+      "user": {
+          "username": "dave",
+          "full_name": "Dave Grohl"
+      }
+    }
+  Repare que mesmo que o item esteja declarado da mesma maneira que antes, agora é esperado que ele esteja dentro do corpo com uma chave item
+  Valores singulares no corpo
+  Assim como existem uma Query e uma Path para definir dados adicionais para parâmetros de consulta e de rota, o FastAPI provê o equivalente para Body.
+    async def update_item(item_id: int, item: Item, user: User, importance: Annotated[int, Body()]):
+  Assim você pode instruir o FastAPI para tratá-lo como outra chave do corpo usando Body
+  Declare um único parâmetro de corpo indicando sua chave
+    async def update_item(item_id: int, item: Annotated[Item, Body(embed=True)]):
+  
+Corpo - Campos
+  declarar validações e metadados dentro de modelos do Pydantic usando Field
+  Importe Field do Pydantic: from pydantic import BaseModel, Field
+  ex:
+    class Item(BaseModel):
+      name: str
+      description: Union[str, None] = Field(
+          default=None, title="The description of the item", max_length=300
+      )
+      price: float = Field(gt=0, description="The price must be greater than zero")
+      tax: Union[float, None] = None
+
+Corpo - Modelos aninhados
+  Campos do tipo Lista
+    Campos do tipo Lista com um parâmetro de tipo: tags: list[str] = []
+  Tipo "set"
+    tags: set[str] = set()
+    Com isso, mesmo que você receba uma requisição contendo dados duplicados, ela será convertida em um conjunto de itens exclusivos.
+    E sempre que você enviar esses dados como resposta, mesmo se a fonte tiver duplicatas, eles serão gerados como um conjunto de itens exclusivos.
+    E também teremos anotações/documentação em conformidade.
+  Modelos aninhados
+    Você pode declarar "objects" JSON profundamente aninhados com nomes, tipos e validações de atributos específicos. Por que cada atributo de um modelo Pydantic tem um tipo. E esse tipo pode ser outro modelo Pydantic.
+    Ex:
+      class Image(BaseModel):
+        url: str
+        name: str
+
+
+      class Item(BaseModel):
+        name: str
+        description: str | None = None
+        price: float
+        tax: float | None = None
+        tags: set[str] = set()
+    ==> image: Image | None = None
+  Tipos especiais e validação
+    from pydantic import BaseModel, HttpUrl
+    url: HttpUrl
+  Atributos como listas de submodelos
+    images: list[Image] | None = None
+
+Declare um exemplo dos dados da requisição
